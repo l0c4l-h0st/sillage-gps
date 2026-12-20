@@ -6,39 +6,40 @@ const ACCENT = '#ff2bd6';
 
 export const PALETTES = {
   light: {
-    land: '#c3cbd4',
-    zone: '#b8c1cc',
-    wood: '#569b79',
-    grass: '#63a784',
-    water: '#84cedb',
-    waterLine: '#84cedb',
-    building: '#8fa7d0',
-    buildingSide: '#7c95c3',
-    buildingOpacity: 0.82,
-    casing: '#aab4c1',
-    casingAdd: 1.4,
-    path: '#dfe1ec',
-    service: '#e2e3ee',
-    minor: '#ebeaf5',
-    tertiary: '#ebeaf5',
-    secondary: '#efeef8',
-    primary: '#f3f1fa',
-    trunk: '#f1e6bd',
-    motorway: '#f1e6bd',
+    land: '#b9c2cc',
+    zone: '#aeb8c4',
+    wood: '#3f8a68',
+    grass: '#4b9673',
+    water: '#a3a9e3',
+    waterLine: '#a3a9e3',
+    building: '#7f93d6',
+    buildingSide: '#6d81c6',
+    buildingOpacity: 0.85,
+    casing: null, // pas de contour : les routes sont des aplats nets
+    casingAdd: 0,
+    path: null, // pas de sentiers en pointillés
+    service: '#d2d5dc',
+    minor: '#dcdfe5',
+    tertiary: '#dcdfe5',
+    secondary: '#e0e3e8',
+    primary: '#e3e5ea',
+    trunk: '#e6e8ec',
+    motorway: '#e6e8ec',
+    roadScale: 1.45,
     tunnelOpacity: 0.5,
-    rail: '#8d9ab9',
-    boundary: '#8791a8',
-    label: '#4a5169',
-    place: '#2b3147',
-    placeDim: '#5d657d',
-    halo: '#eef0f7',
+    rail: '#8d97b6',
+    boundary: '#7d879e',
+    label: '#3f4660',
+    place: '#262c42',
+    placeDim: '#555d77',
+    halo: '#e8ebf2',
     sky: '#cfdaea',
-    horizon: '#ece9f5',
-    fog: '#dfe4ec',
+    horizon: '#e6e8f2',
+    fog: '#d9dee8',
     accent: ACCENT,
     accentSoft: '#ffe3f9',
     routeCasing: '#9c0f84',
-    glowOpacity: 0.32,
+    glowOpacity: 0.3,
     done: '#a798b9',
   },
   dark: {
@@ -61,6 +62,7 @@ export const PALETTES = {
     primary: '#565084',
     trunk: '#645d9b',
     motorway: '#7169b0',
+    roadScale: 1,
     tunnelOpacity: 0.38,
     rail: '#2a2738',
     boundary: '#3b3560',
@@ -118,8 +120,10 @@ const lineLayout = (cap = 'round') => ({ 'line-cap': cap, 'line-join': 'round', 
 
 const placeName = ['coalesce', ['get', 'name:fr'], ['get', 'name:latin'], ['get', 'name']];
 
-export function buildStyle({ theme = 'light', buildings3d = true } = {}) {
+export function buildStyle({ theme = 'light', buildings3d = false, labels = false } = {}) {
   const P = paletteOf(theme);
+  const K = P.roadScale;
+  const labelVisibility = labels ? 'visible' : 'none';
   const roadColor = [
     'match', ['get', 'class'],
     'motorway', P.motorway,
@@ -131,7 +135,7 @@ export function buildStyle({ theme = 'light', buildings3d = true } = {}) {
     P.service,
   ];
 
-  return {
+  const style = {
     version: 8,
     name: `Sillage ${theme}`,
     glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
@@ -215,7 +219,7 @@ export function buildStyle({ theme = 'light', buildings3d = true } = {}) {
         filter: ['all', ['==', ['geometry-type'], 'LineString'], ['==', ['get', 'class'], 'path'], notTunnel],
         layout: { 'line-cap': 'round', 'line-join': 'round' },
         paint: {
-          'line-color': P.path,
+          'line-color': P.path || P.land,
           'line-width': ['interpolate', ['linear'], ['zoom'], 15, 0.7, 19, 3],
           'line-dasharray': [1.5, 1.8],
         },
@@ -224,31 +228,31 @@ export function buildStyle({ theme = 'light', buildings3d = true } = {}) {
         id: 'tunnel', type: 'line', source: 'omt', 'source-layer': 'transportation',
         filter: ['all', isRoad, isTunnel],
         layout: lineLayout('butt'),
-        paint: { 'line-color': roadColor, 'line-width': roadWidth(), 'line-opacity': P.tunnelOpacity },
+        paint: { 'line-color': roadColor, 'line-width': roadWidth(K), 'line-opacity': P.tunnelOpacity },
       },
       {
         id: 'road-casing', type: 'line', source: 'omt', 'source-layer': 'transportation', minzoom: 11,
         filter: ['all', isRoad, flat],
         layout: lineLayout(),
-        paint: { 'line-color': P.casing, 'line-width': roadWidth(1, P.casingAdd) },
+        paint: { 'line-color': P.casing || P.land, 'line-width': roadWidth(K, P.casingAdd) },
       },
       {
         id: 'road', type: 'line', source: 'omt', 'source-layer': 'transportation',
         filter: ['all', isRoad, flat],
         layout: lineLayout(),
-        paint: { 'line-color': roadColor, 'line-width': roadWidth() },
+        paint: { 'line-color': roadColor, 'line-width': roadWidth(K) },
       },
       {
         id: 'bridge-casing', type: 'line', source: 'omt', 'source-layer': 'transportation', minzoom: 11,
         filter: ['all', isRoad, isBridge],
         layout: lineLayout('butt'),
-        paint: { 'line-color': P.casing, 'line-width': roadWidth(1, P.casingAdd + 0.8) },
+        paint: { 'line-color': P.casing || P.land, 'line-width': roadWidth(K, P.casingAdd + 0.8) },
       },
       {
         id: 'bridge', type: 'line', source: 'omt', 'source-layer': 'transportation',
         filter: ['all', isRoad, isBridge],
         layout: lineLayout(),
-        paint: { 'line-color': roadColor, 'line-width': roadWidth() },
+        paint: { 'line-color': roadColor, 'line-width': roadWidth(K) },
       },
       {
         id: 'boundary', type: 'line', source: 'omt', 'source-layer': 'boundary',
@@ -273,6 +277,7 @@ export function buildStyle({ theme = 'light', buildings3d = true } = {}) {
         id: 'road-label', type: 'symbol', source: 'omt', 'source-layer': 'transportation_name', minzoom: 13.5,
         filter: ['in', ['get', 'class'], ['literal', DRIVABLE]],
         layout: {
+          visibility: labelVisibility,
           'symbol-placement': 'line',
           'text-field': ['coalesce', ['get', 'name:latin'], ['get', 'name']],
           'text-font': ['Noto Sans Regular'],
@@ -287,6 +292,7 @@ export function buildStyle({ theme = 'light', buildings3d = true } = {}) {
         id: 'place-small', type: 'symbol', source: 'omt', 'source-layer': 'place', minzoom: 11,
         filter: ['in', ['get', 'class'], ['literal', ['suburb', 'quarter', 'neighbourhood', 'hamlet']]],
         layout: {
+          visibility: labelVisibility,
           'text-field': placeName,
           'text-font': ['Noto Sans Regular'],
           'text-size': 11,
@@ -300,6 +306,7 @@ export function buildStyle({ theme = 'light', buildings3d = true } = {}) {
         id: 'place-town', type: 'symbol', source: 'omt', 'source-layer': 'place', minzoom: 7,
         filter: ['in', ['get', 'class'], ['literal', ['town', 'village']]],
         layout: {
+          visibility: labelVisibility,
           'text-field': placeName,
           'text-font': ['Noto Sans Regular'],
           'text-size': ['interpolate', ['linear'], ['zoom'], 7, 10, 14, 15],
@@ -311,6 +318,7 @@ export function buildStyle({ theme = 'light', buildings3d = true } = {}) {
         id: 'place-city', type: 'symbol', source: 'omt', 'source-layer': 'place', minzoom: 3,
         filter: ['==', ['get', 'class'], 'city'],
         layout: {
+          visibility: labelVisibility,
           'text-field': placeName,
           'text-font': ['Noto Sans Bold'],
           'text-size': ['interpolate', ['linear'], ['zoom'], 4, 11, 12, 19],
@@ -321,6 +329,11 @@ export function buildStyle({ theme = 'light', buildings3d = true } = {}) {
       },
     ],
   };
+  const skip = new Set();
+  if (!P.casing) skip.add('road-casing').add('bridge-casing');
+  if (!P.path) skip.add('path');
+  style.layers = style.layers.filter((l) => !skip.has(l.id));
+  return style;
 }
 
 /** Calques du tracé d'itinéraire, à glisser sous les étiquettes. */
@@ -353,3 +366,5 @@ export function progressGradient(f, done, todo) {
   const stop = Math.min(0.9999, Math.max(0.0001, f));
   return ['step', ['line-progress'], done, stop, todo];
 }
+
+export const LABEL_LAYERS = ['road-label', 'place-small', 'place-town', 'place-city'];

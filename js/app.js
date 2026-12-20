@@ -41,6 +41,7 @@ const map = new MapView('map', {
   buildings3d: store.settings.buildings,
   view: store.settings.view,
   theme: store.settings.theme,
+  labels: store.settings.labels,
 });
 const gmeter = new GMeter();
 const limits = new SpeedLimits();
@@ -584,6 +585,7 @@ function renderFavList() {
 function syncSettingsUi() {
   $('setDemo').checked = demoOn();
   $('setBuildings').checked = !!store.settings.buildings;
+  $('setLabels').checked = !!store.settings.labels;
   $('setView').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.view === store.settings.view));
   $('setTheme').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.theme === store.settings.theme));
   $('demoBadge').hidden = !demoOn() || app.mode === 'start' || app.mode === 'preview';
@@ -623,6 +625,10 @@ $('setDemo').onchange = (e) => {
 $('setBuildings').onchange = (e) => {
   store.setSetting('buildings', e.target.checked);
   map.setBuildings3d(e.target.checked);
+};
+$('setLabels').onchange = (e) => {
+  store.setSetting('labels', e.target.checked);
+  map.setLabels(e.target.checked);
 };
 $('setView').onclick = (e) => {
   const view = e.target.closest('button')?.dataset.view;

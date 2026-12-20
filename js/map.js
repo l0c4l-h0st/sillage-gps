@@ -1,7 +1,7 @@
 // Carte plein écran : création, tracé d'itinéraire, repères, caméra qui suit le véhicule.
 
 import * as maplibregl from '../vendor/maplibre-gl.mjs';
-import { buildStyle, routeLayers, progressGradient, paletteOf } from './mapstyle.js';
+import { buildStyle, routeLayers, progressGradient, paletteOf, LABEL_LAYERS } from './mapstyle.js';
 import { clamp, lerp, lerpAngle } from './geo.js';
 
 const EMPTY = { type: 'FeatureCollection', features: [] };
@@ -32,8 +32,9 @@ function beaconElement(ghost) {
 }
 
 export class MapView {
-  constructor(container, { buildings3d, view, theme }) {
-    this.view = view; // '3d' (cap en haut, incliné) ou '2d' (nord en haut, à plat)
+  constructor(container, { buildings3d, view, theme, labels }) {
+    this.view = view; // '2d' (vue de dessus, à plat) ou '3d' (inclinée) ; toujours dans le sens de la marche
+    this.labels = labels;
     this.theme = theme; // 'light' (carte de jour) ou 'dark' (carte de nuit)
     this.buildings3d = buildings3d;
     this.routeData = EMPTY;
@@ -44,7 +45,7 @@ export class MapView {
 
     this.map = new maplibregl.Map({
       container,
-      style: buildStyle({ theme, buildings3d }),
+      style: buildStyle({ theme, buildings3d, labels }),
       center: [2.3522, 48.8566],
       zoom: 12,
       pitch: 0,
@@ -103,7 +104,7 @@ export class MapView {
             this.#addRouteLayers();
             resolve();
           });
-          this.map.setStyle(buildStyle({ theme, buildings3d: this.buildings3d }), { diff: false });
+          this.map.setStyle(buildStyle({ theme, buildings3d: this.buildings3d, labels: this.labels }), { diff: false });
         }),
     );
   }
@@ -117,6 +118,15 @@ export class MapView {
     this.ready.then(() => {
       this.map.setLayoutProperty('building-3d', 'visibility', on ? 'visible' : 'none');
       this.map.setLayoutProperty('building-flat', 'visibility', on ? 'none' : 'visible');
+    });
+  }
+
+  setLabels(on) {
+    this.labels = on;
+    this.ready.then(() => {
+      for (const id of LABEL_LAYERS) {
+        if (this.map.getLayer(id)) this.map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
+      }
     });
   }
 
@@ -176,7 +186,7 @@ export class MapView {
   #padding() {
     const h = this.map.getContainer().clientHeight;
     // Le véhicule est placé dans le bas de l'écran pour voir loin devant.
-    return { top: Math.round(h * (this.view === '3d' ? 0.4 : 0.22)), bottom: 0, left: 0, right: 0 };
+    return { top: Math.round(h * (this.view === '3d' ? 0.4 : 0.3)), bottom: 0, left: 0, right: 0 };
   }
 
   /** Vue d'ensemble de l'itinéraire, à plat et nord en haut. */
@@ -202,7 +212,7 @@ export class MapView {
     this.map.easeTo({
       center: veh.p,
       zoom: this.cam.zoom,
-      bearing: this.view === '3d' ? veh.brg : 0,
+      bearing: veh.brg,
       pitch: this.view === '3d' ? 54 : 0,
       padding: this.#padding(),
       duration: 550,
@@ -230,7 +240,7 @@ export class MapView {
     if (!this.follow) return;
     const targetZoom = this.#targetZoom(speedKmh, nearManeuver);
     this.cam.zoom += (targetZoom - this.cam.zoom) * (1 - Math.exp(-dt / 1.4));
-    const bearing = this.view === '3d' ? veh.brg : 0;
+    const bearing = veh.brg;
     const pitch = this.view === '3d' ? 54 : 0;
 
     // Rien ne bouge : on laisse la carte au repos pour économiser la batterie.
@@ -254,7 +264,7 @@ export class MapView {
     this.map.jumpTo({
       center: veh.p,
       zoom: this.cam.zoom,
-      bearing: this.view === '3d' ? veh.brg : 0,
+      bearing: veh.brg,
       pitch: this.view === '3d' ? 54 : 0,
       padding: this.#padding(),
     });

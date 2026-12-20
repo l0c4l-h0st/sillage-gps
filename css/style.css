@@ -360,13 +360,14 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 
 /* ---------- Carte claire : repères et habillage adaptés au fond pastel ---------- */
 
-body[data-theme='light'] #map { background: #c3cbd4; }
+body[data-theme='light'] #map { background: #b9c2cc; }
 body[data-theme='light'] #vignette {
-  background: linear-gradient(180deg, rgba(30, 34, 52, 0.2) 0, rgba(30, 34, 52, 0) 22%);
+  background: linear-gradient(180deg, rgba(30, 34, 52, 0.18) 0, rgba(30, 34, 52, 0) 22%);
 }
-body[data-theme='light'] #attrib { color: rgba(30, 34, 52, 0.6); }
-body[data-theme='light'] .veh svg { filter: drop-shadow(0 2px 5px rgba(30, 20, 60, 0.45)); }
-body[data-theme='light'] .veh-halo { fill: rgba(255, 43, 214, 0.2); stroke: rgba(255, 43, 214, 0.75); }
-body[data-theme='light'] .veh-body { fill: #ff2bd6; stroke: #fff; stroke-width: 3; stroke-linejoin: round; paint-order: stroke; }
-body[data-theme='light'] .veh-shade { fill: #c71aa6; }
+body[data-theme='light'] #attrib { color: rgba(30, 34, 52, 0.62); }
+/* Repère du véhicule sur carte claire : pastille d'encre cerclée de magenta, flèche blanche. */
+body[data-theme='light'] .veh svg { filter: drop-shadow(0 2px 5px rgba(20, 16, 44, 0.5)); }
+body[data-theme='light'] .veh-halo { fill: #1a1730; stroke: #ff2bd6; stroke-width: 3.5; }
+body[data-theme='light'] .veh-body { fill: #fff; }
+body[data-theme='light'] .veh-shade { fill: #e2d7f6; }
 body[data-theme='light'] .beacon svg { filter: drop-shadow(0 3px 6px rgba(30, 20, 60, 0.45)); }

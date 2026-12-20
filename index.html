@@ -193,12 +193,16 @@
           </div>
         </div>
         <div class="row">
-          <span><b>Vue de la carte</b><small>Inclinée dans le sens de la marche, ou à plat nord en haut</small></span>
+          <span><b>Vue de la carte</b><small>Vue de dessus à plat, ou inclinée vers l'horizon</small></span>
           <div class="seg" id="setView">
+            <button type="button" data-view="2d">À plat</button>
             <button type="button" data-view="3d">3D</button>
-            <button type="button" data-view="2d">2D</button>
           </div>
         </div>
+        <label class="row">
+          <span><b>Noms sur la carte</b><small>Rues, quartiers et villes</small></span>
+          <input id="setLabels" type="checkbox" class="switch">
+        </label>
         <label class="row">
           <span><b>Bâtiments en relief</b><small>Volumes 3D ; plus gourmand en batterie</small></span>
           <input id="setBuildings" type="checkbox" class="switch">

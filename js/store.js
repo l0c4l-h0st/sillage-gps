@@ -5,7 +5,7 @@ const KEY = 'sillage.v1';
 const DEFAULTS = {
   favs: [], // { id, kind: 'home' | 'work' | 'fav', name, detail, p: [lng, lat] }
   recents: [], // { name, detail, p }
-  settings: { demo: false, view: '3d', buildings: false, theme: 'light' },
+  settings: { demo: false, view: '2d', buildings: false, theme: 'light', labels: false },
 };
 
 let state = load();
