@@ -4,7 +4,8 @@ Sillage est un GPS pour le téléphone, à poser sur un support dans la voiture.
 C'est une application web : rien à télécharger sur un store, elle s'ouvre dans le navigateur
 et s'installe sur l'écran d'accueil.
 
-- Carte plein écran vue de dessus : îlots bleu nuit, routes claires, bâtiments bleus, parcs verts (ou carte sombre pour la nuit), avec les noms de rues, qui tourne dans le sens de la marche
+- Carte plein écran vue de dessus : îlots bleu nuit, routes claires, bâtiments bleus, parcs verts, avec les noms de rues, qui tourne dans le sens de la marche
+- Carte sombre pour la nuit, qui prend le relais toute seule du coucher au lever du soleil (calculés sur le téléphone d'après la position ; « Jour » ou « Nuit » peuvent aussi être imposés dans les réglages)
 - Tracé de l'itinéraire en magenta, guidage visuel virage par virage
 - Compteur de vitesse avec la limitation de la route quand elle est connue
 - Annonce discrète des panneaux à venir : stops et cédez-le-passage (feux, ralentisseurs et

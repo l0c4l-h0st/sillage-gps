@@ -2,7 +2,7 @@
 // Les fichiers de l'app sont pris sur le réseau quand il répond vite, sinon dans le cache.
 // Les tuiles de carte, itinéraires et recherches ne passent pas par ici.
 
-const CACHE = 'sillage-v4';
+const CACHE = 'sillage-v5';
 const SHELL = [
   './',
   'index.html',
@@ -10,7 +10,7 @@ const SHELL = [
   'css/style.css',
   'js/app.js', 'js/geo.js', 'js/store.js', 'js/geocode.js', 'js/routing.js', 'js/guidance.js',
   'js/location.js', 'js/gmeter.js', 'js/speedlimit.js', 'js/icons.js', 'js/mapstyle.js', 'js/map.js', 'js/hud.js',
-  'js/roaddata.js', 'js/signs.js', 'js/scale.js',
+  'js/roaddata.js', 'js/signs.js', 'js/scale.js', 'js/sun.js',
   'vendor/maplibre-gl.mjs', 'vendor/maplibre-gl-worker.mjs', 'vendor/maplibre-gl.css',
   'fonts/barlow-condensed-latin-500-normal.woff2', 'fonts/barlow-condensed-latin-600-normal.woff2',
   'fonts/barlow-condensed-latin-700-normal.woff2', 'fonts/barlow-latin-400-normal.woff2',

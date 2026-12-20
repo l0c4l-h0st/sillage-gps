@@ -1,21 +1,28 @@
 // Favoris, destinations récentes et réglages, gardés sur le téléphone (localStorage).
 
 const KEY = 'sillage.v1';
+const VERSION = 2; // 2 : la carte sait passer seule du jour à la nuit
 
 const DEFAULTS = {
+  v: VERSION,
   favs: [], // { id, kind: 'home' | 'work' | 'fav', name, detail, p: [lng, lat] }
   recents: [], // { name, detail, p }
-  settings: { demo: false, view: '2d', buildings: false, theme: 'day', labels: true, signs: 'prio',
+  lastPos: null, // dernière position connue, arrondie : sert à savoir s'il fait nuit avant le premier point GPS
+  settings: { demo: false, view: '2d', buildings: false, theme: 'auto', labels: true, signs: 'prio',
     showMini: true, showChrono: true, showG: true, // blocs de l'affichage tête haute
   },
 };
 
 // Les premières versions nommaient les cartes « light » et « dark ».
 const OLD_THEMES = { light: 'day', dark: 'night' };
-function withKnownTheme(settings) {
-  const theme = OLD_THEMES[settings.theme] || settings.theme;
-  return { ...settings, theme: theme === 'night' ? 'night' : 'day' };
+const THEMES = ['auto', 'day', 'night'];
+function withKnownTheme(settings, version) {
+  let theme = OLD_THEMES[settings.theme] || settings.theme;
+  // Avant le réglage « Auto », « Jour » était le choix d'origine : on le remplace une fois.
+  if (version !== VERSION && theme === 'day') theme = 'auto';
+  return { ...settings, theme: THEMES.includes(theme) ? theme : 'auto' };
 }
+const isPoint = (p) => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite);
 
 let state = load();
 
@@ -24,9 +31,11 @@ function load() {
     const raw = JSON.parse(localStorage.getItem(KEY) || 'null');
     if (raw && typeof raw === 'object') {
       return {
+        v: VERSION,
         favs: Array.isArray(raw.favs) ? raw.favs : [],
         recents: Array.isArray(raw.recents) ? raw.recents : [],
-        settings: withKnownTheme({ ...DEFAULTS.settings, ...(raw.settings || {}) }),
+        lastPos: isPoint(raw.lastPos) ? raw.lastPos : null,
+        settings: withKnownTheme({ ...DEFAULTS.settings, ...(raw.settings || {}) }, raw.v),
       };
     }
   } catch {
@@ -51,6 +60,17 @@ export const store = {
   },
   setSetting(key, value) {
     state.settings[key] = value;
+    save();
+  },
+
+  get lastPos() {
+    return state.lastPos;
+  },
+  /** Retient la position au dixième de degré (une dizaine de km), sans réécrire si elle n'a pas bougé. */
+  setLastPos(p) {
+    const q = [Math.round(p[0] * 10) / 10, Math.round(p[1] * 10) / 10];
+    if (state.lastPos && state.lastPos[0] === q[0] && state.lastPos[1] === q[1]) return;
+    state.lastPos = q;
     save();
   },
 

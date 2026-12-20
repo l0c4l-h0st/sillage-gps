@@ -14,12 +14,15 @@ import { SignWatch, SIGN_SETS, announceRange } from './signs.js';
 import { destPoint, haversine, lerpAngle, fmtChrono, fmtClock, fmtDistance, fmtDuration } from './geo.js';
 import { uiIcon } from './icons.js';
 import { ui, fitScreen } from './scale.js';
+import { dayOrNight } from './sun.js';
 
 const DEMO_ORIGIN = [5.3743, 43.2952]; // point de départ de la démo sans GPS (Marseille, Vieux-Port)
+const SUN_FALLBACK = [2.35, 48.86]; // sans aucune position connue, le soleil est calculé pour Paris
 const DEMO_RATES = [1, 4, 12];
 
 const app = {
   mode: 'start', // start | free | preview | nav
+  theme: null, // carte affichée : 'day' | 'night'
   fix: null,
   veh: null, // position affichée, lissée : { p, brg }
   target: null,
@@ -43,12 +46,13 @@ const app = {
 
 fitScreen();
 const hud = new Hud();
-document.body.dataset.theme = store.settings.theme;
+app.theme = themeNow();
+document.body.dataset.theme = app.theme;
 applyBlocks();
 const map = new MapView('map', {
   buildings3d: store.settings.buildings,
   view: store.settings.view,
-  theme: store.settings.theme,
+  theme: app.theme,
   labels: store.settings.labels,
 });
 const gmeter = new GMeter();
@@ -85,6 +89,8 @@ function onFix(fix) {
 
   road.update(fix.p);
   app.limit = limits.update(fix);
+  if (!fix.demo) store.setLastPos(fix.p);
+  if (!prev) applyTheme(); // la première position peut changer l'heure du coucher du soleil
 
   let heading = fix.heading ?? app.target?.brg ?? 0;
   let p = fix.p;
@@ -117,6 +123,24 @@ function onFix(fix) {
   }
   updateSigns();
 }
+
+// ---------- Carte de jour ou de nuit ----------
+
+/** Carte à afficher : celle choisie dans les réglages ou, en « Auto », celle que donne le soleil ici. */
+function themeNow() {
+  const choice = store.settings.theme;
+  if (choice !== 'auto') return choice;
+  return dayOrNight(new Date(), app.fix?.p || store.lastPos || SUN_FALLBACK, app.theme);
+}
+
+function applyTheme() {
+  const theme = themeNow();
+  if (theme === app.theme) return;
+  app.theme = theme;
+  document.body.dataset.theme = theme;
+  map.setTheme(theme);
+}
+setInterval(applyTheme, 30000);
 
 // ---------- Blocs affichés ----------
 
@@ -319,7 +343,9 @@ async function keepAwake() {
   }
 }
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible' && app.mode !== 'start') keepAwake();
+  if (document.visibilityState !== 'visible') return;
+  applyTheme();
+  if (app.mode !== 'start') keepAwake();
 });
 
 // ---------- Destination et itinéraire ----------
@@ -741,8 +767,7 @@ $('setTheme').onclick = (e) => {
   const theme = e.target.closest('button')?.dataset.theme;
   if (!theme) return;
   store.setSetting('theme', theme);
-  document.body.dataset.theme = theme;
-  map.setTheme(theme);
+  applyTheme();
   syncSettingsUi();
 };
 $('setReset').onclick = () => {
@@ -777,4 +802,4 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
 }
 
 // Poignée de diagnostic, utile pour les essais automatisés.
-window.__sillage = { app, map, hud, gmeter, demo, onFix, road, signs, chooseDestination };
+window.__sillage = { app, map, hud, gmeter, demo, onFix, road, signs, chooseDestination, applyTheme };
