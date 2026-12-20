@@ -109,9 +109,15 @@
     </button>
 
     <div id="cluster">
-      <div id="gmeter" class="panel" aria-label="G-mètre">
-        <canvas id="gCanvas"></canvas>
-        <span class="g-value"><b id="gValue">0,00</b> g</span>
+      <div class="cluster-col">
+        <div id="signChip" class="panel" role="status" hidden>
+          <span id="signIcon" class="sign-icon"></span>
+          <span class="sign-dist"><b id="signDist">–</b><small id="signUnit">m</small></span>
+        </div>
+        <div id="gmeter" class="panel" aria-label="G-mètre">
+          <canvas id="gCanvas"></canvas>
+          <span class="g-value"><b id="gValue">0,00</b> g</span>
+        </div>
       </div>
       <div id="speedo" aria-label="Compteur de vitesse">
         <svg viewBox="0 0 200 200" aria-hidden="true">
@@ -203,6 +209,15 @@
           <span><b>Noms sur la carte</b><small>Rues, quartiers et villes</small></span>
           <input id="setLabels" type="checkbox" class="switch">
         </label>
+        <div class="row row-stack">
+          <span><b>Panneaux annoncés</b><small>Priorités : stops et cédez-le-passage. Tout : avec feux, ralentisseurs et passages à niveau.</small></span>
+          <div class="seg" id="setSigns">
+            <button type="button" data-signs="off">Non</button>
+            <button type="button" data-signs="stop">Stops</button>
+            <button type="button" data-signs="prio">Priorités</button>
+            <button type="button" data-signs="all">Tout</button>
+          </div>
+        </div>
         <label class="row">
           <span><b>Bâtiments en relief</b><small>Volumes 3D ; plus gourmand en batterie</small></span>
           <input id="setBuildings" type="checkbox" class="switch">
@@ -216,7 +231,7 @@
         <p class="eyebrow">Lieux enregistrés</p>
         <ul id="favList" class="list"></ul>
         <p class="eyebrow">Crédits</p>
-        <p class="credits">Carte et adresses © les contributeurs d'OpenStreetMap. Tuiles OpenFreeMap (schéma OpenMapTiles). Itinéraires OSRM, serveurs FOSSGIS. Recherche Photon par komoot. Limitations de vitesse via Overpass. Affichage MapLibre GL JS. Police Barlow.</p>
+        <p class="credits">Carte et adresses © les contributeurs d'OpenStreetMap. Tuiles OpenFreeMap (schéma OpenMapTiles). Itinéraires OSRM, serveurs FOSSGIS. Recherche Photon par komoot. Limitations de vitesse et panneaux : données OpenStreetMap (licence ODbL), embarquées pour les Bouches-du-Rhône, via Overpass ailleurs. Affichage MapLibre GL JS. Police Barlow.</p>
       </div>
     </div>
   </div>

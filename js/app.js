@@ -9,10 +9,13 @@ import { Guidance } from './guidance.js';
 import { RealLocation, DemoLocation } from './location.js';
 import { GMeter } from './gmeter.js';
 import { SpeedLimits } from './speedlimit.js';
+import { RoadData } from './roaddata.js';
+import { SignWatch, SIGN_SETS, announceRange } from './signs.js';
 import { destPoint, haversine, lerpAngle, fmtChrono, fmtClock, fmtDistance, fmtDuration } from './geo.js';
 import { uiIcon } from './icons.js';
+import { ui, fitScreen } from './scale.js';
 
-const DEMO_ORIGIN = [2.3212, 48.8656]; // point de départ de la démo sans GPS (Paris)
+const DEMO_ORIGIN = [5.3743, 43.2952]; // point de départ de la démo sans GPS (Marseille, Vieux-Port)
 const DEMO_RATES = [1, 4, 12];
 
 const app = {
@@ -25,6 +28,9 @@ const app = {
   nav: null,
   dest: null,
   limit: null,
+  signs: [], // panneaux à venir : [{ kind, p, dist }]
+  signsAt: 0,
+  signShown: null,
   trail: [],
   trip: { elapsedMs: 0, distance: 0, maxKmh: 0 },
   rerouting: false,
@@ -35,6 +41,7 @@ const app = {
   busy: null,
 };
 
+fitScreen();
 const hud = new Hud();
 document.body.dataset.theme = store.settings.theme;
 const map = new MapView('map', {
@@ -44,7 +51,9 @@ const map = new MapView('map', {
   labels: store.settings.labels,
 });
 const gmeter = new GMeter();
-const limits = new SpeedLimits();
+const road = new RoadData();
+const limits = new SpeedLimits(road);
+const signs = new SignWatch(road);
 const real = new RealLocation(onFix, onGpsError);
 const demo = new DemoLocation(onFix);
 
@@ -73,6 +82,7 @@ function onFix(fix) {
     if (app.trail.length > 4000) app.trail.splice(0, 1000);
   }
 
+  road.update(fix.p);
   app.limit = limits.update(fix);
 
   let heading = fix.heading ?? app.target?.brg ?? 0;
@@ -104,6 +114,46 @@ function onFix(fix) {
     app.veh = { p: p.slice(), brg: heading };
     map.snapTo(app.veh);
   }
+  updateSigns();
+}
+
+// ---------- Panneaux à venir ----------
+
+function updateSigns() {
+  const t = app.target;
+  const kinds = SIGN_SETS[store.settings.signs] ?? SIGN_SETS.prio;
+  if (!t || app.mode === 'start' || app.mode === 'preview') {
+    app.signs = [];
+  } else {
+    const onRoute = app.mode === 'nav' && t.snapS != null && app.route;
+    app.signs = signs.ahead({
+      p: t.p,
+      heading: t.brg,
+      speed: t.speed,
+      route: onRoute ? app.route : null,
+      s: t.snapS,
+      kinds,
+    });
+  }
+  app.signsAt = performance.now();
+  map.setSigns(app.signs);
+  showSign();
+}
+
+/** Pastille du prochain panneau : elle apparaît à l'approche et reste jusqu'au passage. */
+function showSign() {
+  const next = app.signs[0];
+  const t = app.target;
+  if (!next || !t) {
+    app.signShown = null;
+    return hud.setSign(null);
+  }
+  // Entre deux positions, la distance continue de décroître avec la vitesse.
+  const age = Math.min((performance.now() - app.signsAt) / 1000, 1.5) * t.rate;
+  const dist = Math.max(0, next.dist - t.speed * age);
+  const key = `${next.kind}${next.p}`;
+  if (dist <= announceRange(t.speed)) app.signShown = key;
+  hud.setSign(app.signShown === key ? { kind: next.kind, dist } : null);
 }
 
 function onGpsError(err) {
@@ -171,6 +221,7 @@ function frame(now) {
     if (frameNo % 12 === 0) {
       hud.mini.draw({ veh: app.veh, s: app.nav ? app.nav.s : 0, trail: app.trail });
     }
+    if (frameNo % 6 === 0) showSign();
     if (app.veh) {
       map.frame(app.veh, {
         speedKmh,
@@ -201,6 +252,7 @@ function setMode(mode) {
   hud.setMode(mode);
   $('recenter').hidden = map.follow || mode === 'start' || mode === 'preview';
   $('demoBadge').hidden = !demoOn() || mode === 'start' || mode === 'preview';
+  updateSigns();
 }
 
 async function start({ asDemo }) {
@@ -209,7 +261,7 @@ async function start({ asDemo }) {
   if (asDemo) store.setSetting('demo', true);
   $('start').hidden = true;
   setMode('free');
-  map.resize();
+  map.resize(ui.scale);
   resetTrip();
   keepAwake();
   await sensors;
@@ -246,10 +298,14 @@ document.addEventListener('visibilitychange', () => {
 // ---------- Destination et itinéraire ----------
 
 function hudInsets() {
-  const W = window.innerWidth, H = window.innerHeight;
+  // Mesures ramenées à l'échelle de l'interface, celle dans laquelle la carte compte ses marges.
+  const k = ui.scale;
+  const W = window.innerWidth / k, H = window.innerHeight / k;
   const rect = (id) => {
     const el = $(id);
-    return el.offsetParent === null ? null : el.getBoundingClientRect();
+    if (el.offsetParent === null) return null;
+    const r = el.getBoundingClientRect();
+    return { top: r.top / k, bottom: r.bottom / k, left: r.left / k, right: r.right / k };
   };
   let pad;
   if (H > W) {
@@ -559,8 +615,8 @@ function fitSheets() {
   const vv = window.visualViewport;
   if (!vv) return;
   for (const id of ['destSheet', 'settingsSheet']) {
-    $(id).style.height = `${vv.height}px`;
-    $(id).style.top = `${vv.offsetTop}px`;
+    $(id).style.height = `${vv.height / ui.scale}px`;
+    $(id).style.top = `${vv.offsetTop / ui.scale}px`;
   }
 }
 window.visualViewport?.addEventListener('resize', fitSheets);
@@ -587,6 +643,7 @@ function syncSettingsUi() {
   $('setBuildings').checked = !!store.settings.buildings;
   $('setLabels').checked = !!store.settings.labels;
   $('setView').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.view === store.settings.view));
+  $('setSigns').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.signs === store.settings.signs));
   $('setTheme').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.theme === store.settings.theme));
   $('demoBadge').hidden = !demoOn() || app.mode === 'start' || app.mode === 'preview';
 }
@@ -637,6 +694,13 @@ $('setView').onclick = (e) => {
   map.setView(view);
   syncSettingsUi();
 };
+$('setSigns').onclick = (e) => {
+  const value = e.target.closest('button')?.dataset.signs;
+  if (!value) return;
+  store.setSetting('signs', value);
+  updateSigns();
+  syncSettingsUi();
+};
 $('setTheme').onclick = (e) => {
   const theme = e.target.closest('button')?.dataset.theme;
   if (!theme) return;
@@ -662,10 +726,11 @@ $('startBtn').onclick = () => start({ asDemo: false });
 $('startDemo').onclick = () => start({ asDemo: true });
 
 window.addEventListener('resize', () => {
-  map.resize();
+  map.resize(fitScreen());
   hud.resize();
   fitSheets();
 });
+map.resize(ui.scale);
 
 if (new URLSearchParams(location.search).has('demo')) store.setSetting('demo', true);
 syncSettingsUi();
@@ -676,4 +741,4 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
 }
 
 // Poignée de diagnostic, utile pour les essais automatisés.
-window.__sillage = { app, map, hud, gmeter, demo, onFix };
+window.__sillage = { app, map, hud, gmeter, demo, onFix, road, signs, chooseDestination };

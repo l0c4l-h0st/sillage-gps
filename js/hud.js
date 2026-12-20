@@ -2,7 +2,9 @@
 // Chaque fonction n'écrit dans la page que si la valeur a changé.
 
 import { clamp, fmtChrono, fmtClock, fmtDistance, fmtDuration } from './geo.js';
-import { maneuverIcon, uiIcon } from './icons.js';
+import { maneuverIcon, signIcon, uiIcon } from './icons.js';
+import { SIGN_NAMES } from './signs.js';
+import { ui } from './scale.js';
 
 const $ = (id) => document.getElementById(id);
 const ACCENT = '#ff2bd6';
@@ -118,12 +120,11 @@ class MiniMap {
   }
 
   resize() {
-    const r = this.canvas.getBoundingClientRect();
-    const dpr = Math.min(window.devicePixelRatio || 1, 3);
-    this.w = r.width;
-    this.h = r.height;
-    this.canvas.width = Math.max(1, Math.round(r.width * dpr));
-    this.canvas.height = Math.max(1, Math.round(r.height * dpr));
+    const dpr = Math.min((window.devicePixelRatio || 1) * ui.scale, 3);
+    this.w = this.canvas.clientWidth;
+    this.h = this.canvas.clientHeight;
+    this.canvas.width = Math.max(1, Math.round(this.w * dpr));
+    this.canvas.height = Math.max(1, Math.round(this.h * dpr));
     this.dpr = dpr;
   }
 
@@ -262,11 +263,10 @@ class GDisplay {
   }
 
   resize() {
-    const r = this.canvas.getBoundingClientRect();
-    const dpr = Math.min(window.devicePixelRatio || 1, 3);
-    this.size = r.width;
-    this.canvas.width = Math.max(1, Math.round(r.width * dpr));
-    this.canvas.height = Math.max(1, Math.round(r.height * dpr));
+    const dpr = Math.min((window.devicePixelRatio || 1) * ui.scale, 3);
+    this.size = this.canvas.clientWidth;
+    this.canvas.width = Math.max(1, Math.round(this.size * dpr));
+    this.canvas.height = Math.max(1, Math.round(this.canvas.clientHeight * dpr));
     this.dpr = dpr;
   }
 
@@ -408,6 +408,27 @@ export class Hud {
     $('manRoad').hidden = !next.road;
     $('manThen').hidden = !then;
     if (then) setHtml($('manThenIcon'), maneuverIcon(then));
+  }
+
+  /** Panneau à venir : { kind, dist } ou null pour ne rien afficher. */
+  setSign(sign) {
+    const el = $('signChip');
+    el.hidden = !sign;
+    if (!sign) return;
+    setHtml($('signIcon'), signIcon(sign.kind));
+    if (sign.dist < 15) {
+      setText($('signDist'), 'Ici');
+      setText($('signUnit'), '');
+    } else {
+      const d = fmtDistance(sign.dist);
+      setText($('signDist'), d.v);
+      setText($('signUnit'), d.u);
+    }
+    const label = `${SIGN_NAMES[sign.kind]} à ${Math.round(sign.dist / 10) * 10} mètres`;
+    if (el.__label !== label) {
+      el.__label = label;
+      el.setAttribute('aria-label', label);
+    }
   }
 
   toast(message, ms = 3200) {

@@ -1,6 +1,7 @@
-// Limitation de vitesse de la route sur laquelle on roule, lue dans OpenStreetMap
-// via l'API Overpass. On télécharge les routes proches par zones, puis on cherche
-// localement celle qui correspond à la position et au cap.
+// Limitation de vitesse de la route sur laquelle on roule, lue dans OpenStreetMap.
+// Là où un pack de données est embarqué (voir roaddata.js), on s'en sert directement.
+// Ailleurs, on télécharge les routes proches par zones via l'API Overpass. Dans les deux
+// cas, on cherche ensuite la route qui correspond à la position et au cap.
 
 import { angleDiff, haversine, nearestOnPath, clamp } from './geo.js';
 
@@ -47,8 +48,9 @@ export function parseMaxspeed(raw) {
 }
 
 export class SpeedLimits {
-  constructor() {
-    this.ways = []; // { limit, coords: [[lng, lat], …] }
+  constructor(road) {
+    this.road = road; // pack embarqué, facultatif
+    this.ways = []; // routes reçues d'Overpass : { f, b, oneway, coords: [[lng, lat], …] }
     this.center = null;
     this.radius = 0;
     this.loading = false;
@@ -62,8 +64,13 @@ export class SpeedLimits {
 
   /** Renvoie la limite en km/h pour cette position, ou null si elle est inconnue. */
   update(fix) {
-    this.#maybeFetch(fix);
-    const found = this.#match(fix);
+    let found;
+    if (this.road?.covers(fix.p)) {
+      found = this.#match(fix, this.road.waysNear(fix.p, 30));
+    } else {
+      this.#maybeFetch(fix);
+      found = this.#match(fix, this.ways);
+    }
 
     if (found != null) {
       this.lastMatchPos = fix.p;
@@ -87,19 +94,25 @@ export class SpeedLimits {
     return this.current;
   }
 
-  #match(fix) {
-    if (!this.ways.length) return null;
+  #match(fix, ways) {
+    if (!ways.length) return null;
     const maxDist = clamp(fix.accuracy || 12, 12, 25);
     const useHeading = fix.heading != null && (fix.speed || 0) > 3;
     let best = null;
-    for (const way of this.ways) {
+    for (const way of ways) {
       const near = nearestOnPath(fix.p, way.coords);
       if (near.dist > maxDist) continue;
+      let limit = way.f || way.b;
       if (useHeading) {
         const d = Math.abs(angleDiff(near.brg, fix.heading));
         if (Math.min(d, 180 - d) > 35) continue;
+        // On roule dans le sens du tracé de la route, ou à rebours ?
+        const forward = d <= 90;
+        if ((way.oneway === 1 && !forward) || (way.oneway === 2 && forward)) continue; // chaussée d'en face
+        limit = forward ? way.f : way.b;
       }
-      if (!best || near.dist < best.dist) best = { dist: near.dist, limit: way.limit };
+      if (!limit) continue;
+      if (!best || near.dist < best.dist) best = { dist: near.dist, limit };
     }
     return best ? best.limit : null;
   }
@@ -141,7 +154,7 @@ export class SpeedLimits {
         if (el.type !== 'way' || !el.geometry) continue;
         const limit = parseMaxspeed(el.tags?.maxspeed);
         if (limit == null) continue;
-        ways.push({ limit, coords: el.geometry.map((g) => [g.lon, g.lat]) });
+        ways.push({ f: limit, b: limit, oneway: 0, coords: el.geometry.map((g) => [g.lon, g.lat]) });
       }
       return ways;
     } finally {

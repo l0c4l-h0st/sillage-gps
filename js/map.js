@@ -3,6 +3,7 @@
 import * as maplibregl from '../vendor/maplibre-gl.mjs';
 import { buildStyle, routeLayers, progressGradient, paletteOf, LABEL_LAYERS } from './mapstyle.js';
 import { clamp, lerp, lerpAngle } from './geo.js';
+import { signIcon } from './icons.js';
 
 const EMPTY = { type: 'FeatureCollection', features: [] };
 const CLEAR = 'rgba(0,0,0,0)';
@@ -173,6 +174,36 @@ export class MapView {
     this.map.setPaintProperty('route-light', 'line-gradient', progressGradient(f, CLEAR, P.accentSoft));
   }
 
+  /** Pose sur la carte les panneaux à venir : [{ kind, p }] (trois au plus). */
+  setSigns(list) {
+    this.signMarkers ||= [];
+    list = list.slice(0, 3);
+    list.forEach((sign, i) => {
+      let m = this.signMarkers[i];
+      if (!m) {
+        const el = document.createElement('div');
+        el.className = 'road-sign';
+        m = this.signMarkers[i] = { marker: new maplibregl.Marker({ element: el }), el, kind: null, on: false };
+      }
+      if (m.kind !== sign.kind) {
+        m.kind = sign.kind;
+        m.el.innerHTML = signIcon(sign.kind);
+      }
+      m.marker.setLngLat(sign.p);
+      if (!m.on) {
+        m.marker.addTo(this.map);
+        m.on = true;
+      }
+    });
+    for (let i = list.length; i < this.signMarkers.length; i++) {
+      const m = this.signMarkers[i];
+      if (m.on) {
+        m.marker.remove();
+        m.on = false;
+      }
+    }
+  }
+
   showGhost(p) {
     this.ghost.setLngLat(p).addTo(this.map);
   }
@@ -270,8 +301,15 @@ export class MapView {
     });
   }
 
-  resize() {
-    this.map.resize();
+  /** `scale` : agrandissement de l'interface ; la carte est alors dessinée plus finement. */
+  resize(scale = 1) {
+    const ratio = scale === 1 ? null : Math.min((window.devicePixelRatio || 1) * scale, 3);
+    if (ratio !== this.ratio) {
+      this.ratio = ratio;
+      this.map.setPixelRatio(ratio); // redimensionne aussi la carte
+    } else {
+      this.map.resize();
+    }
     this.lastJump = null;
   }
 }

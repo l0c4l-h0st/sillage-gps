@@ -69,3 +69,26 @@ const UI_SHAPES = {
 export function uiIcon(name) {
   return `<svg viewBox="0 0 24 24" ${UI} aria-hidden="true">${UI_SHAPES[name] || ''}</svg>`;
 }
+
+// ---------- Panneaux routiers ----------
+
+const SIGNS = {
+  // Stop : octogone rouge.
+  s: '<path d="M10.2 2.5h11.6l7.7 7.7v11.6l-7.7 7.7H10.2l-7.7-7.7V10.2z" fill="#d9262c" stroke="#fff" stroke-width="2"/>' +
+    '<text x="16" y="19.4" text-anchor="middle" font-family="Barlow Condensed, Arial Narrow, sans-serif" font-weight="700" font-size="9.4" letter-spacing="0.3" fill="#fff">STOP</text>',
+  // Cédez le passage : triangle pointe en bas.
+  g: '<path d="M3.2 5h25.6L16 28z" fill="#fff" stroke="#d9262c" stroke-width="3.4" stroke-linejoin="round"/>',
+  // Feu tricolore.
+  f: '<rect x="9.5" y="2" width="13" height="28" rx="4" fill="#1b1d26" stroke="#fff" stroke-width="1.6"/>' +
+    '<circle cx="16" cy="8.4" r="3" fill="#ff4a40"/><circle cx="16" cy="16" r="3" fill="#ffb020"/><circle cx="16" cy="23.6" r="3" fill="#3ddc84"/>',
+  // Ralentisseur : triangle de danger avec une bosse.
+  r: '<path d="M16 3.5 29.5 27h-27z" fill="#fff" stroke="#d9262c" stroke-width="3" stroke-linejoin="round"/>' +
+    '<path d="M8.6 23.2h3.2c1.3 0 1.6-4.4 4.2-4.4s2.9 4.4 4.2 4.4h3.2" fill="none" stroke="#14121c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>',
+  // Passage à niveau : triangle de danger avec une voie ferrée.
+  p: '<path d="M16 3.5 29.5 27h-27z" fill="#fff" stroke="#d9262c" stroke-width="3" stroke-linejoin="round"/>' +
+    '<path d="M13.6 13.5 11.4 24M18.4 13.5 20.6 24M11.6 16.8h8.8M10.8 20.6h10.4" fill="none" stroke="#14121c" stroke-width="1.9" stroke-linecap="round"/>',
+};
+
+export function signIcon(kind) {
+  return `<svg viewBox="0 0 32 32" aria-hidden="true">${SIGNS[kind] || ''}</svg>`;
+}
