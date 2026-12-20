@@ -13,8 +13,8 @@ function vehicleElement() {
   el.innerHTML =
     '<svg viewBox="0 0 64 64" aria-hidden="true">' +
     '<circle cx="32" cy="32" r="27" class="veh-halo"/>' +
-    '<path d="M32 9 50 50 32 41 14 50z" class="veh-body"/>' +
-    '<path d="M32 9 32 41 14 50z" class="veh-shade"/>' +
+    '<path d="M32 14 46 47 32 40 18 47z" class="veh-body"/>' +
+    '<path d="M32 14 32 40 18 47z" class="veh-shade"/>' +
     '</svg>';
   return el;
 }
@@ -35,7 +35,7 @@ export class MapView {
   constructor(container, { buildings3d, view, theme, labels }) {
     this.view = view; // '2d' (vue de dessus, à plat) ou '3d' (inclinée) ; toujours dans le sens de la marche
     this.labels = labels;
-    this.theme = theme; // 'light' (carte de jour) ou 'dark' (carte de nuit)
+    this.theme = theme; // 'day' (carte de jour) ou 'night' (carte de nuit)
     this.buildings3d = buildings3d;
     this.routeData = EMPTY;
     this.follow = true;

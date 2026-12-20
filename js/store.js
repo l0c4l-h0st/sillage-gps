@@ -5,8 +5,15 @@ const KEY = 'sillage.v1';
 const DEFAULTS = {
   favs: [], // { id, kind: 'home' | 'work' | 'fav', name, detail, p: [lng, lat] }
   recents: [], // { name, detail, p }
-  settings: { demo: false, view: '2d', buildings: false, theme: 'light', labels: false },
+  settings: { demo: false, view: '2d', buildings: false, theme: 'day', labels: true },
 };
+
+// Les premières versions nommaient les cartes « light » et « dark ».
+const OLD_THEMES = { light: 'day', dark: 'night' };
+function withKnownTheme(settings) {
+  const theme = OLD_THEMES[settings.theme] || settings.theme;
+  return { ...settings, theme: theme === 'night' ? 'night' : 'day' };
+}
 
 let state = load();
 
@@ -17,7 +24,7 @@ function load() {
       return {
         favs: Array.isArray(raw.favs) ? raw.favs : [],
         recents: Array.isArray(raw.recents) ? raw.recents : [],
-        settings: { ...DEFAULTS.settings, ...(raw.settings || {}) },
+        settings: withKnownTheme({ ...DEFAULTS.settings, ...(raw.settings || {}) }),
       };
     }
   } catch {

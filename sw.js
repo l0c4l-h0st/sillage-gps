@@ -2,7 +2,7 @@
 // Les fichiers de l'app sont pris sur le réseau quand il répond vite, sinon dans le cache.
 // Les tuiles de carte, itinéraires et recherches ne passent pas par ici.
 
-const CACHE = 'sillage-v1';
+const CACHE = 'sillage-v2';
 const SHELL = [
   './',
   'index.html',
