@@ -37,8 +37,18 @@ L'écran reste allumé tant que Sillage est au premier plan. Règle ta destinati
 ## Mettre en ligne (GitHub Pages)
 
 Le site est fait de fichiers statiques, sans étape de construction.
-Dans le dépôt GitHub : **Settings → Pages → Deploy from a branch → `main` / racine**.
-Le site est ensuite servi en HTTPS, ce qui est indispensable pour la géolocalisation.
+GitHub Pages publie le contenu de la branche `gh-pages` à l'adresse
+<https://l0c4l-h0st.github.io/sillage-gps/>, en HTTPS, ce qui est indispensable
+pour la géolocalisation.
+
+Le travail se fait sur `main`. Pour publier une mise à jour, on recopie `main` dans `gh-pages` :
+
+```bash
+git push origin main:gh-pages
+```
+
+Pour publier directement `main` à la place : **Settings → Pages → Deploy from a branch →
+`main` / racine**, puis supprimer la branche `gh-pages`.
 
 Pour l'essayer sur un ordinateur :
 
