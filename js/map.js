@@ -214,10 +214,19 @@ export class MapView {
 
   // ---------- Caméra ----------
 
+  /** Hauteur prise par les blocs du bas de l'écran : le véhicule reste affiché au-dessus. */
+  setBottomInset(px) {
+    this.bottomInset = Math.max(0, px || 0);
+  }
+
   #padding() {
     const h = this.map.getContainer().clientHeight;
     // Le véhicule est placé dans le bas de l'écran pour voir loin devant.
-    return { top: Math.round(h * (this.view === '3d' ? 0.4 : 0.3)), bottom: 0, left: 0, right: 0 };
+    const top = Math.round(h * (this.view === '3d' ? 0.4 : 0.3));
+    // Il se trouve à mi-chemin entre les deux marges : on relève celle du bas tant qu'il passerait sous les blocs.
+    const lowest = h - (this.bottomInset || 0) - 40;
+    const bottom = this.bottomInset ? Math.min(Math.max(0, top + h - 2 * lowest), Math.max(0, h - top - 120)) : 0;
+    return { top, bottom: Math.round(bottom), left: 0, right: 0 };
   }
 
   /** Vue d'ensemble de l'itinéraire, à plat et nord en haut. */

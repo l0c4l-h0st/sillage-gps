@@ -5,7 +5,9 @@ const KEY = 'sillage.v1';
 const DEFAULTS = {
   favs: [], // { id, kind: 'home' | 'work' | 'fav', name, detail, p: [lng, lat] }
   recents: [], // { name, detail, p }
-  settings: { demo: false, view: '2d', buildings: false, theme: 'day', labels: true, signs: 'prio' },
+  settings: { demo: false, view: '2d', buildings: false, theme: 'day', labels: true, signs: 'prio',
+    showMini: true, showChrono: true, showG: true, // blocs de l'affichage tête haute
+  },
 };
 
 // Les premières versions nommaient les cartes « light » et « dark ».

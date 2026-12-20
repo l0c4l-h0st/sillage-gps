@@ -347,14 +347,17 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 @media (orientation: portrait) {
   :root { --speedo: clamp(118px, calc(34 * var(--vw)), 160px); }
   #topLeft { width: auto; right: var(--ir); }
-  #chrono { top: auto; bottom: calc(var(--ib) + var(--speedo) + 12px); left: var(--il); width: auto; grid-template-columns: 1.3fr 1fr 1fr 1fr; padding: 10px 14px 8px; }
+  /* Le bandeau passe au-dessus de la colonne « panneau + G-mètre », plus haute que le compteur. */
+  #chrono { top: auto; bottom: calc(var(--ib) + var(--speedo) + 34px); left: var(--il); width: auto; grid-template-columns: 1.3fr 1fr 1fr 1fr; padding: 10px 14px 8px; }
   .stat .value { font-size: 19px; }
   .stat-main .value { font-size: 24px; }
-  #minimap { width: calc(36 * var(--vw)); height: var(--speedo); }
+  /* La mini-carte s'arrête avant la colonne « panneau + G-mètre », quelle que soit la largeur. */
+  #minimap { width: clamp(84px, calc(100 * var(--vw) - var(--il) - var(--ir) - var(--speedo) - 128px), calc(36 * var(--vw))); height: var(--speedo); }
+  .cluster-col { align-items: flex-end; }
   #gmeter { width: calc(19 * var(--vw)); padding: 6px 4px 4px; }
   #gCanvas { width: calc(16 * var(--vw)); height: calc(16 * var(--vw)); }
-  #recenter { bottom: calc(var(--ib) + var(--speedo) + 132px); }
-  #demoBadge { bottom: calc(var(--ib) + var(--speedo) + 88px); }
+  #recenter { bottom: calc(var(--ib) + var(--speedo) + 170px); }
+  #demoBadge { bottom: calc(var(--ib) + var(--speedo) + 126px); }
   #toast { max-width: calc(80 * var(--vw)); }
   .list, .settings { grid-template-columns: 1fr; }
   .arrive-stats { grid-template-columns: repeat(3, 1fr); }
@@ -391,3 +394,19 @@ body[data-theme='day'] #vignette {
 body[data-theme='day'] .beacon svg { filter: drop-shadow(0 3px 6px rgba(8, 8, 30, 0.6)); }
 /* Carte de nuit : le repère gagne un halo magenta pour ressortir sur le fond d'encre. */
 body[data-theme='night'] .veh svg { filter: drop-shadow(0 0 8px rgba(255, 43, 214, 0.75)); }
+
+/* ---------- Blocs masqués au choix (réglages « Blocs affichés ») ---------- */
+
+.set-head { margin-top: 16px; }
+#hud[data-mini='off'] #minimap,
+#hud[data-g='off'] #gmeter,
+#hud[data-chrono='off'] #chrono { display: none; }
+/* Sans le bloc chrono, le guidage garde l'essentiel : heure d'arrivée et distance restante. */
+#hud[data-chrono='off'][data-mode='nav'] #chrono { display: flex; left: auto; width: auto; gap: 18px; padding: 9px 16px 8px; }
+#hud[data-chrono='off'] #chrono .stat:not(.stat-keep),
+#hud[data-chrono='off'] #chrono .progress { display: none; }
+
+/* Petits téléphones à l'horizontale : la pastille « Démo » se décale pour laisser la place au panneau. */
+@media (orientation: landscape) and (max-width: 700px) {
+  #demoBadge { left: calc(50% - 40px); }
+}

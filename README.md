@@ -11,6 +11,7 @@ et s'installe sur l'écran d'accueil.
   passages à niveau en option), dans les Bouches-du-Rhône
 - Mini-carte du trajet, chrono, distance restante et heure d'arrivée
 - G-mètre (accélérations, freinages, virages)
+- Affichage au choix : mini-carte, chrono et G-mètre se masquent un par un dans les réglages
 - Destination par recherche d'adresse, favoris (Maison, Travail…) ou appui sur la carte
 - Mode démo pour essayer l'interface sans conduire
 

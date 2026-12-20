@@ -44,6 +44,7 @@ const app = {
 fitScreen();
 const hud = new Hud();
 document.body.dataset.theme = store.settings.theme;
+applyBlocks();
 const map = new MapView('map', {
   buildings3d: store.settings.buildings,
   view: store.settings.view,
@@ -115,6 +116,31 @@ function onFix(fix) {
     map.snapTo(app.veh);
   }
   updateSigns();
+}
+
+// ---------- Blocs affichés ----------
+
+/** Écran vertical : les blocs du bas montent haut, la carte garde le véhicule au-dessus d'eux. */
+function fitFollow() {
+  const k = ui.scale;
+  const W = window.innerWidth / k, H = window.innerHeight / k;
+  let inset = 0;
+  if (H > W) {
+    for (const id of ['chrono', 'minimap', 'cluster', 'demoBadge']) {
+      const el = $(id);
+      if (el.offsetParent !== null) inset = Math.max(inset, H - el.getBoundingClientRect().top / k);
+    }
+  }
+  map.setBottomInset(inset);
+}
+
+/** Montre ou masque la mini-carte, le chrono et le G-mètre selon les réglages. */
+function applyBlocks() {
+  const { showMini, showChrono, showG } = store.settings;
+  hud.root.dataset.mini = showMini === false ? 'off' : 'on';
+  hud.root.dataset.chrono = showChrono === false ? 'off' : 'on';
+  hud.root.dataset.g = showG === false ? 'off' : 'on';
+  requestAnimationFrame(() => hud.resize());
 }
 
 // ---------- Panneaux à venir ----------
@@ -222,6 +248,7 @@ function frame(now) {
       hud.mini.draw({ veh: app.veh, s: app.nav ? app.nav.s : 0, trail: app.trail });
     }
     if (frameNo % 6 === 0) showSign();
+    if (frameNo % 30 === 0) fitFollow();
     if (app.veh) {
       map.frame(app.veh, {
         speedKmh,
@@ -642,6 +669,9 @@ function syncSettingsUi() {
   $('setDemo').checked = demoOn();
   $('setBuildings').checked = !!store.settings.buildings;
   $('setLabels').checked = !!store.settings.labels;
+  $('setMini').checked = store.settings.showMini !== false;
+  $('setChrono').checked = store.settings.showChrono !== false;
+  $('setG').checked = store.settings.showG !== false;
   $('setView').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.view === store.settings.view));
   $('setSigns').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.signs === store.settings.signs));
   $('setTheme').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.theme === store.settings.theme));
@@ -694,6 +724,12 @@ $('setView').onclick = (e) => {
   map.setView(view);
   syncSettingsUi();
 };
+for (const [id, key] of [['setMini', 'showMini'], ['setChrono', 'showChrono'], ['setG', 'showG']]) {
+  $(id).onchange = (e) => {
+    store.setSetting(key, e.target.checked);
+    applyBlocks();
+  };
+}
 $('setSigns').onclick = (e) => {
   const value = e.target.closest('button')?.dataset.signs;
   if (!value) return;

@@ -86,11 +86,11 @@
         <span class="label" id="c1Label">Chrono</span>
         <span class="value" id="c1Value">00:00.0</span>
       </div>
-      <div class="stat">
+      <div class="stat stat-keep">
         <span class="label" id="c2Label">Distance</span>
         <span class="value" id="c2Value">0,0<small>km</small></span>
       </div>
-      <div class="stat">
+      <div class="stat stat-keep">
         <span class="label" id="c3Label">Moyenne</span>
         <span class="value" id="c3Value">–</span>
       </div>
@@ -218,6 +218,20 @@
             <button type="button" data-signs="all">Tout</button>
           </div>
         </div>
+        <p class="eyebrow set-head">Blocs affichés</p>
+        <label class="row">
+          <span><b>Mini-carte du trajet</b><small>Le tracé, en bas à gauche ; un appui dessus montre tout le trajet</small></span>
+          <input id="setMini" type="checkbox" class="switch">
+        </label>
+        <label class="row">
+          <span><b>Chrono et statistiques</b><small>Désactivé : le guidage garde l'heure d'arrivée et la distance restante</small></span>
+          <input id="setChrono" type="checkbox" class="switch">
+        </label>
+        <label class="row">
+          <span><b>G-mètre</b><small>Accélérations, freinages et virages</small></span>
+          <input id="setG" type="checkbox" class="switch">
+        </label>
+        <p class="eyebrow set-head">Carte</p>
         <label class="row">
           <span><b>Bâtiments en relief</b><small>Volumes 3D ; plus gourmand en batterie</small></span>
           <input id="setBuildings" type="checkbox" class="switch">
