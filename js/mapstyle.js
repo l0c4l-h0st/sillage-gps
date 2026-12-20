@@ -1,0 +1,355 @@
+// Styles de carte de Sillage. Les tuiles viennent d'OpenFreeMap (schéma OpenMapTiles).
+// « light » : carte de jour aux tons pastel, routes claires sur îlots gris-bleu.
+// « dark »  : carte de nuit, routes lilas sur fond d'encre.
+
+const ACCENT = '#ff2bd6';
+
+export const PALETTES = {
+  light: {
+    land: '#c3cbd4',
+    zone: '#b8c1cc',
+    wood: '#569b79',
+    grass: '#63a784',
+    water: '#84cedb',
+    waterLine: '#84cedb',
+    building: '#8fa7d0',
+    buildingSide: '#7c95c3',
+    buildingOpacity: 0.82,
+    casing: '#aab4c1',
+    casingAdd: 1.4,
+    path: '#dfe1ec',
+    service: '#e2e3ee',
+    minor: '#ebeaf5',
+    tertiary: '#ebeaf5',
+    secondary: '#efeef8',
+    primary: '#f3f1fa',
+    trunk: '#f1e6bd',
+    motorway: '#f1e6bd',
+    tunnelOpacity: 0.5,
+    rail: '#8d9ab9',
+    boundary: '#8791a8',
+    label: '#4a5169',
+    place: '#2b3147',
+    placeDim: '#5d657d',
+    halo: '#eef0f7',
+    sky: '#cfdaea',
+    horizon: '#ece9f5',
+    fog: '#dfe4ec',
+    accent: ACCENT,
+    accentSoft: '#ffe3f9',
+    routeCasing: '#9c0f84',
+    glowOpacity: 0.32,
+    done: '#a798b9',
+  },
+  dark: {
+    land: '#0b0a13',
+    zone: '#0d0c17',
+    wood: '#0c1318',
+    grass: '#0d1419',
+    water: '#0e1936',
+    waterLine: '#132250',
+    building: '#151325',
+    buildingSide: '#1c1933',
+    buildingOpacity: 0.5,
+    casing: '#05040a',
+    casingAdd: 2.2,
+    path: '#22203a',
+    service: '#262339',
+    minor: '#2d2a47',
+    tertiary: '#3a3659',
+    secondary: '#46416c',
+    primary: '#565084',
+    trunk: '#645d9b',
+    motorway: '#7169b0',
+    tunnelOpacity: 0.38,
+    rail: '#2a2738',
+    boundary: '#3b3560',
+    label: '#aaa4cc',
+    place: '#e9e4ff',
+    placeDim: '#8983ab',
+    halo: '#0b0a13',
+    sky: '#07060d',
+    horizon: '#2b1140',
+    fog: '#0b0a13',
+    accent: ACCENT,
+    accentSoft: '#ffc4f3',
+    routeCasing: '#2a0623',
+    glowOpacity: 0.5,
+    done: '#5b4a6e',
+  },
+};
+
+export const paletteOf = (theme) => PALETTES[theme] || PALETTES.light;
+
+// Largeur d'une route selon sa classe, à un niveau de zoom donné.
+const widthAt = (motorway, primary, secondary, minor, service) => [
+  'match', ['get', 'class'],
+  'motorway', motorway,
+  'trunk', primary,
+  'primary', primary,
+  'secondary', secondary,
+  'tertiary', secondary,
+  'minor', minor,
+  service,
+];
+
+const roadWidth = (k = 1, add = 0) => [
+  'interpolate', ['exponential', 1.6], ['zoom'],
+  6, ['+', ['*', widthAt(1.1, 0.7, 0.3, 0.2, 0.1), k], add],
+  10, ['+', ['*', widthAt(2.4, 1.7, 0.9, 0.4, 0.2), k], add],
+  13, ['+', ['*', widthAt(5, 4, 2.8, 1.6, 0.7), k], add],
+  16, ['+', ['*', widthAt(15, 13, 10, 7.5, 3.5), k], add],
+  19, ['+', ['*', widthAt(46, 40, 32, 24, 11), k], add],
+];
+
+const sortKey = [
+  'match', ['get', 'class'],
+  'motorway', 7, 'trunk', 6, 'primary', 5, 'secondary', 4, 'tertiary', 3, 'minor', 2, 1,
+];
+
+const DRIVABLE = ['motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'minor', 'service', 'track'];
+const isRoad = ['all', ['==', ['geometry-type'], 'LineString'], ['in', ['get', 'class'], ['literal', DRIVABLE]]];
+const notTunnel = ['!=', ['get', 'brunnel'], 'tunnel'];
+const isTunnel = ['==', ['get', 'brunnel'], 'tunnel'];
+const isBridge = ['==', ['get', 'brunnel'], 'bridge'];
+const flat = ['all', notTunnel, ['!=', ['get', 'brunnel'], 'bridge']];
+
+const lineLayout = (cap = 'round') => ({ 'line-cap': cap, 'line-join': 'round', 'line-sort-key': sortKey });
+
+const placeName = ['coalesce', ['get', 'name:fr'], ['get', 'name:latin'], ['get', 'name']];
+
+export function buildStyle({ theme = 'light', buildings3d = true } = {}) {
+  const P = paletteOf(theme);
+  const roadColor = [
+    'match', ['get', 'class'],
+    'motorway', P.motorway,
+    'trunk', P.trunk,
+    'primary', P.primary,
+    'secondary', P.secondary,
+    'tertiary', P.tertiary,
+    'minor', P.minor,
+    P.service,
+  ];
+
+  return {
+    version: 8,
+    name: `Sillage ${theme}`,
+    glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
+    sources: {
+      omt: {
+        type: 'vector',
+        url: 'https://tiles.openfreemap.org/planet',
+        attribution: '© OpenStreetMap · OpenMapTiles · OpenFreeMap',
+      },
+    },
+    sky: {
+      'sky-color': P.sky,
+      'horizon-color': P.horizon,
+      'fog-color': P.fog,
+      'fog-ground-blend': 0.55,
+      'horizon-fog-blend': 0.75,
+      'sky-horizon-blend': 0.85,
+      'atmosphere-blend': 0,
+    },
+    layers: [
+      { id: 'bg', type: 'background', paint: { 'background-color': P.land } },
+      {
+        id: 'landuse-zone', type: 'fill', source: 'omt', 'source-layer': 'landuse',
+        filter: ['in', ['get', 'class'], ['literal', ['industrial', 'railway', 'commercial', 'retail']]],
+        paint: { 'fill-color': P.zone },
+      },
+      {
+        id: 'landcover', type: 'fill', source: 'omt', 'source-layer': 'landcover',
+        filter: ['in', ['get', 'class'], ['literal', ['wood', 'grass', 'farmland', 'wetland']]],
+        paint: {
+          'fill-color': ['match', ['get', 'class'], 'wood', P.wood, P.grass],
+          'fill-opacity': ['interpolate', ['linear'], ['zoom'], 7, 0.55, 12, 1],
+        },
+      },
+      {
+        id: 'landuse-green', type: 'fill', source: 'omt', 'source-layer': 'landuse',
+        filter: ['in', ['get', 'class'], ['literal', ['cemetery', 'pitch', 'stadium', 'playground', 'track']]],
+        paint: { 'fill-color': P.grass },
+      },
+      {
+        id: 'water', type: 'fill', source: 'omt', 'source-layer': 'water',
+        filter: ['!=', ['get', 'brunnel'], 'tunnel'],
+        paint: { 'fill-color': P.water },
+      },
+      {
+        id: 'waterway', type: 'line', source: 'omt', 'source-layer': 'waterway',
+        filter: ['!=', ['get', 'brunnel'], 'tunnel'],
+        paint: {
+          'line-color': P.waterLine,
+          'line-width': ['interpolate', ['exponential', 1.4], ['zoom'], 9, 0.6, 16, 4],
+        },
+      },
+      {
+        id: 'aeroway', type: 'line', source: 'omt', 'source-layer': 'aeroway', minzoom: 11,
+        filter: ['all', ['==', ['geometry-type'], 'LineString'], ['in', ['get', 'class'], ['literal', ['runway', 'taxiway']]]],
+        paint: {
+          'line-color': P.service,
+          'line-width': ['interpolate', ['exponential', 1.5], ['zoom'], 11, ['match', ['get', 'class'], 'runway', 3, 1], 16, ['match', ['get', 'class'], 'runway', 40, 8]],
+        },
+      },
+      {
+        id: 'building-flat', type: 'fill', source: 'omt', 'source-layer': 'building', minzoom: 13.5,
+        layout: { visibility: buildings3d ? 'none' : 'visible' },
+        paint: {
+          'fill-color': P.building,
+          'fill-outline-color': P.buildingSide,
+          'fill-opacity': ['interpolate', ['linear'], ['zoom'], 13.5, 0, 15, 1],
+        },
+      },
+      {
+        id: 'rail', type: 'line', source: 'omt', 'source-layer': 'transportation', minzoom: 11,
+        filter: ['all', ['==', ['get', 'class'], 'rail'], notTunnel],
+        paint: {
+          'line-color': P.rail,
+          'line-width': ['interpolate', ['linear'], ['zoom'], 11, 0.6, 17, 2.2],
+          'line-dasharray': [4, 2.5],
+        },
+      },
+      {
+        id: 'path', type: 'line', source: 'omt', 'source-layer': 'transportation', minzoom: 15,
+        filter: ['all', ['==', ['geometry-type'], 'LineString'], ['==', ['get', 'class'], 'path'], notTunnel],
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: {
+          'line-color': P.path,
+          'line-width': ['interpolate', ['linear'], ['zoom'], 15, 0.7, 19, 3],
+          'line-dasharray': [1.5, 1.8],
+        },
+      },
+      {
+        id: 'tunnel', type: 'line', source: 'omt', 'source-layer': 'transportation',
+        filter: ['all', isRoad, isTunnel],
+        layout: lineLayout('butt'),
+        paint: { 'line-color': roadColor, 'line-width': roadWidth(), 'line-opacity': P.tunnelOpacity },
+      },
+      {
+        id: 'road-casing', type: 'line', source: 'omt', 'source-layer': 'transportation', minzoom: 11,
+        filter: ['all', isRoad, flat],
+        layout: lineLayout(),
+        paint: { 'line-color': P.casing, 'line-width': roadWidth(1, P.casingAdd) },
+      },
+      {
+        id: 'road', type: 'line', source: 'omt', 'source-layer': 'transportation',
+        filter: ['all', isRoad, flat],
+        layout: lineLayout(),
+        paint: { 'line-color': roadColor, 'line-width': roadWidth() },
+      },
+      {
+        id: 'bridge-casing', type: 'line', source: 'omt', 'source-layer': 'transportation', minzoom: 11,
+        filter: ['all', isRoad, isBridge],
+        layout: lineLayout('butt'),
+        paint: { 'line-color': P.casing, 'line-width': roadWidth(1, P.casingAdd + 0.8) },
+      },
+      {
+        id: 'bridge', type: 'line', source: 'omt', 'source-layer': 'transportation',
+        filter: ['all', isRoad, isBridge],
+        layout: lineLayout(),
+        paint: { 'line-color': roadColor, 'line-width': roadWidth() },
+      },
+      {
+        id: 'boundary', type: 'line', source: 'omt', 'source-layer': 'boundary',
+        filter: ['all', ['<=', ['get', 'admin_level'], 2], ['!=', ['get', 'maritime'], 1]],
+        paint: { 'line-color': P.boundary, 'line-width': 1, 'line-dasharray': [3, 3] },
+      },
+      {
+        id: 'building-3d', type: 'fill-extrusion', source: 'omt', 'source-layer': 'building', minzoom: 14.5,
+        layout: { visibility: buildings3d ? 'visible' : 'none' },
+        paint: {
+          'fill-extrusion-color': P.building,
+          'fill-extrusion-height': [
+            'interpolate', ['linear'], ['zoom'],
+            14.5, 0,
+            15.5, ['coalesce', ['get', 'render_height'], 6],
+          ],
+          'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], 0],
+          'fill-extrusion-opacity': P.buildingOpacity,
+        },
+      },
+      {
+        id: 'road-label', type: 'symbol', source: 'omt', 'source-layer': 'transportation_name', minzoom: 13.5,
+        filter: ['in', ['get', 'class'], ['literal', DRIVABLE]],
+        layout: {
+          'symbol-placement': 'line',
+          'text-field': ['coalesce', ['get', 'name:latin'], ['get', 'name']],
+          'text-font': ['Noto Sans Regular'],
+          'text-size': ['interpolate', ['linear'], ['zoom'], 13.5, 10, 18, 14],
+          'text-letter-spacing': 0.04,
+          'symbol-spacing': 320,
+          'text-max-angle': 35,
+        },
+        paint: { 'text-color': P.label, 'text-halo-color': P.halo, 'text-halo-width': 1.6 },
+      },
+      {
+        id: 'place-small', type: 'symbol', source: 'omt', 'source-layer': 'place', minzoom: 11,
+        filter: ['in', ['get', 'class'], ['literal', ['suburb', 'quarter', 'neighbourhood', 'hamlet']]],
+        layout: {
+          'text-field': placeName,
+          'text-font': ['Noto Sans Regular'],
+          'text-size': 11,
+          'text-transform': 'uppercase',
+          'text-letter-spacing': 0.14,
+          'text-max-width': 8,
+        },
+        paint: { 'text-color': P.placeDim, 'text-halo-color': P.halo, 'text-halo-width': 1.4 },
+      },
+      {
+        id: 'place-town', type: 'symbol', source: 'omt', 'source-layer': 'place', minzoom: 7,
+        filter: ['in', ['get', 'class'], ['literal', ['town', 'village']]],
+        layout: {
+          'text-field': placeName,
+          'text-font': ['Noto Sans Regular'],
+          'text-size': ['interpolate', ['linear'], ['zoom'], 7, 10, 14, 15],
+          'text-max-width': 8,
+        },
+        paint: { 'text-color': P.place, 'text-halo-color': P.halo, 'text-halo-width': 1.6, 'text-opacity': 0.9 },
+      },
+      {
+        id: 'place-city', type: 'symbol', source: 'omt', 'source-layer': 'place', minzoom: 3,
+        filter: ['==', ['get', 'class'], 'city'],
+        layout: {
+          'text-field': placeName,
+          'text-font': ['Noto Sans Bold'],
+          'text-size': ['interpolate', ['linear'], ['zoom'], 4, 11, 12, 19],
+          'text-max-width': 8,
+          'symbol-sort-key': ['coalesce', ['get', 'rank'], 10],
+        },
+        paint: { 'text-color': P.place, 'text-halo-color': P.halo, 'text-halo-width': 1.8 },
+      },
+    ],
+  };
+}
+
+/** Calques du tracé d'itinéraire, à glisser sous les étiquettes. */
+export function routeLayers(theme = 'light') {
+  const P = paletteOf(theme);
+  const w = (a, b, c) => ['interpolate', ['exponential', 1.5], ['zoom'], 8, a, 14, b, 19, c];
+  const round = { 'line-cap': 'round', 'line-join': 'round' };
+  return [
+    {
+      id: 'route-glow', type: 'line', source: 'route', layout: round,
+      paint: { 'line-width': w(10, 20, 54), 'line-blur': 14, 'line-opacity': P.glowOpacity, 'line-color': P.accent },
+    },
+    {
+      id: 'route-casing', type: 'line', source: 'route', layout: round,
+      paint: { 'line-width': w(5.5, 10, 30), 'line-color': P.routeCasing },
+    },
+    {
+      id: 'route-core', type: 'line', source: 'route', layout: round,
+      paint: { 'line-width': w(3.5, 7, 24), 'line-color': P.accent },
+    },
+    {
+      id: 'route-light', type: 'line', source: 'route', layout: round,
+      paint: { 'line-width': w(0.8, 1.6, 5), 'line-color': P.accentSoft, 'line-opacity': 0.8 },
+    },
+  ];
+}
+
+/** Dégradé du tracé : la partie déjà parcourue s'éteint. `f` = fraction parcourue (0 à 1). */
+export function progressGradient(f, done, todo) {
+  const stop = Math.min(0.9999, Math.max(0.0001, f));
+  return ['step', ['line-progress'], done, stop, todo];
+}

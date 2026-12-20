@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <title>Sillage · GPS</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="description" content="Sillage, un GPS pour le téléphone : carte pastel, tracé lumineux, compteur, chrono et G-mètre.">
+  <meta name="theme-color" content="#0b0a13">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Sillage">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="vendor/maplibre-gl.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="map" aria-label="Carte"></div>
+  <div id="vignette" aria-hidden="true"></div>
+
+  <!-- Affichage tête haute posé sur la carte -->
+  <div id="hud" data-mode="start" hidden>
+    <div id="topLeft">
+      <button id="destPill" class="panel pill" type="button">
+        <span class="ico" data-icon="search"></span>
+        <span>Où va-t-on ?</span>
+      </button>
+
+      <section id="placeCard" class="panel sig card" hidden>
+        <div class="card-text">
+          <p class="eyebrow">Point choisi</p>
+          <p id="placeName" class="card-title">…</p>
+          <p id="placeDetail" class="card-sub"></p>
+        </div>
+        <div class="card-actions">
+          <button id="placeGo" class="btn btn-primary" type="button">Y aller</button>
+          <button id="placeSave" class="btn btn-icon" type="button" aria-label="Enregistrer ce lieu"><span class="ico" data-icon="star"></span></button>
+          <button id="placeClose" class="btn btn-icon" type="button" aria-label="Fermer"><span class="ico" data-icon="close"></span></button>
+        </div>
+      </section>
+
+      <section id="routeCard" class="panel sig card" hidden>
+        <div class="card-text">
+          <p class="eyebrow">Itinéraire</p>
+          <p id="routeName" class="card-title">…</p>
+          <p id="routeInfo" class="card-sub"></p>
+        </div>
+        <div class="card-actions">
+          <button id="routeGo" class="btn btn-primary" type="button">Départ</button>
+          <button id="routeSave" class="btn btn-icon" type="button" aria-label="Enregistrer ce lieu"><span class="ico" data-icon="star"></span></button>
+          <button id="routeClose" class="btn btn-icon" type="button" aria-label="Annuler"><span class="ico" data-icon="close"></span></button>
+        </div>
+      </section>
+
+      <section id="maneuver" class="panel sig" hidden>
+        <div id="manIcon" class="man-icon"></div>
+        <div class="man-text">
+          <p class="man-dist"><span id="manDist">–</span><small id="manUnit"></small></p>
+          <p id="manLabel" class="man-label"></p>
+          <p id="manRoad" class="man-road"></p>
+        </div>
+        <div id="manThen" class="man-then" hidden>
+          <span>puis</span>
+          <span id="manThenIcon"></span>
+        </div>
+        <button id="navStop" class="btn btn-icon" type="button" aria-label="Arrêter le guidage"><span class="ico" data-icon="close"></span></button>
+      </section>
+
+      <div id="saveMenu" class="panel menu" hidden>
+        <button type="button" data-kind="fav"><span class="ico" data-icon="star"></span>Favori</button>
+        <button type="button" data-kind="home"><span class="ico" data-icon="home"></span>Maison</button>
+        <button type="button" data-kind="work"><span class="ico" data-icon="work"></span>Travail</button>
+      </div>
+
+      <nav id="sideBtns">
+        <button id="btnSearch" class="panel btn-round" type="button" aria-label="Choisir une destination"><span class="ico" data-icon="search"></span></button>
+        <button id="btnSettings" class="panel btn-round" type="button" aria-label="Réglages"><span class="ico" data-icon="settings"></span></button>
+      </nav>
+
+    </div>
+
+    <section id="chrono" class="panel sig">
+      <div class="stat stat-main">
+        <span class="label" id="c1Label">Chrono</span>
+        <span class="value" id="c1Value">00:00.0</span>
+      </div>
+      <div class="stat">
+        <span class="label" id="c2Label">Distance</span>
+        <span class="value" id="c2Value">0,0<small>km</small></span>
+      </div>
+      <div class="stat">
+        <span class="label" id="c3Label">Moyenne</span>
+        <span class="value" id="c3Value">–</span>
+      </div>
+      <div class="stat">
+        <span class="label" id="c4Label">Max</span>
+        <span class="value" id="c4Value">–</span>
+      </div>
+      <div id="progress" class="progress" hidden><i id="progressFill"></i><b id="progressDot"></b></div>
+    </section>
+
+
+    <button id="minimap" class="panel sig" type="button" aria-label="Vue d'ensemble du trajet">
+      <canvas id="miniCanvas"></canvas>
+      <span class="mini-label" id="miniLabel">Tracé</span>
+      <span class="mini-north">N</span>
+    </button>
+
+    <div id="cluster">
+      <div id="gmeter" class="panel" aria-label="G-mètre">
+        <canvas id="gCanvas"></canvas>
+        <span class="g-value"><b id="gValue">0,00</b> g</span>
+      </div>
+      <div id="speedo" aria-label="Compteur de vitesse">
+        <svg viewBox="0 0 200 200" aria-hidden="true">
+          <defs>
+            <linearGradient id="arcGrad" x1="0" y1="1" x2="1" y2="0">
+              <stop offset="0" stop-color="#8a2be2"/>
+              <stop offset="1" stop-color="#ff2bd6"/>
+            </linearGradient>
+          </defs>
+          <circle cx="100" cy="100" r="96" class="sp-plate"/>
+          <path id="spTrack" class="sp-track"/>
+          <path id="spArc" class="sp-arc"/>
+          <g id="spTicks"></g>
+          <path id="spLimitMark" class="sp-limit-mark" hidden d="M0 -92 l-5 -9 h10 z"/>
+          <text id="spValue" x="100" y="112" class="sp-value">0</text>
+          <text x="100" y="134" class="sp-unit">KM/H</text>
+        </svg>
+        <div id="spLimit" class="sp-limit" hidden><span id="spLimitValue">50</span></div>
+      </div>
+    </div>
+
+    <button id="recenter" class="panel pill" type="button" hidden>
+      <span class="ico" data-icon="center"></span><span>Recentrer</span>
+    </button>
+    <div id="demoBadge" class="panel" hidden>
+      <span>Démo</span>
+      <button id="demoRate" type="button">×1</button>
+    </div>
+    <p id="gpsState" class="panel" hidden></p>
+    <p id="toast" class="panel" role="status" hidden></p>
+    <p id="attrib">© OpenStreetMap · OpenFreeMap</p>
+  </div>
+
+  <!-- Écran d'accueil -->
+  <div id="start" class="screen">
+    <div class="start-inner">
+      <svg class="logo" viewBox="0 0 120 120" aria-hidden="true">
+        <path d="M24 96c0-34 24-36 36-52" class="logo-wake w1"/>
+        <path d="M96 96c0-34-24-36-36-52" class="logo-wake w2"/>
+        <path d="M60 14 76 52 60 44 44 52z" class="logo-head"/>
+      </svg>
+      <h1>Sillage</h1>
+      <p class="tagline">GPS de route</p>
+      <button id="startBtn" class="btn btn-primary btn-big" type="button">Démarrer</button>
+      <button id="startDemo" class="btn btn-ghost" type="button">Essayer en démo, sans GPS</button>
+      <p class="fineprint">Sillage te demandera l'accès à ta position et aux capteurs de mouvement. Règle ta destination à l'arrêt.</p>
+    </div>
+  </div>
+
+  <!-- Choix de la destination -->
+  <div id="destSheet" class="sheet" hidden>
+    <div class="sheet-bar">
+      <div class="field">
+        <span class="ico" data-icon="search"></span>
+        <input id="destInput" type="search" inputmode="search" enterkeyhint="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Adresse, ville, lieu…" aria-label="Rechercher une destination">
+      </div>
+      <button id="destClose" class="btn btn-icon" type="button" aria-label="Fermer"><span class="ico" data-icon="close"></span></button>
+    </div>
+    <div id="destBody" class="sheet-body"></div>
+  </div>
+
+  <!-- Réglages -->
+  <div id="settingsSheet" class="sheet" hidden>
+    <div class="sheet-bar">
+      <h2>Réglages</h2>
+      <button id="settingsClose" class="btn btn-icon" type="button" aria-label="Fermer"><span class="ico" data-icon="close"></span></button>
+    </div>
+    <div class="sheet-body settings">
+      <div class="set-col">
+        <label class="row">
+          <span><b>Mode démo</b><small>Simule la conduite le long de l'itinéraire</small></span>
+          <input id="setDemo" type="checkbox" class="switch">
+        </label>
+        <div class="row">
+          <span><b>Couleurs de la carte</b><small>Claire aux tons pastel, ou sombre pour la nuit</small></span>
+          <div class="seg" id="setTheme">
+            <button type="button" data-theme="light">Claire</button>
+            <button type="button" data-theme="dark">Sombre</button>
+          </div>
+        </div>
+        <div class="row">
+          <span><b>Vue de la carte</b><small>Inclinée dans le sens de la marche, ou à plat nord en haut</small></span>
+          <div class="seg" id="setView">
+            <button type="button" data-view="3d">3D</button>
+            <button type="button" data-view="2d">2D</button>
+          </div>
+        </div>
+        <label class="row">
+          <span><b>Bâtiments en relief</b><small>Volumes 3D ; plus gourmand en batterie</small></span>
+          <input id="setBuildings" type="checkbox" class="switch">
+        </label>
+        <div class="row">
+          <span><b>Chrono et G-mètre</b><small>Remet le trajet à zéro</small></span>
+          <button id="setReset" class="btn btn-ghost" type="button">Remettre à zéro</button>
+        </div>
+      </div>
+      <div class="set-col">
+        <p class="eyebrow">Lieux enregistrés</p>
+        <ul id="favList" class="list"></ul>
+        <p class="eyebrow">Crédits</p>
+        <p class="credits">Carte et adresses © les contributeurs d'OpenStreetMap. Tuiles OpenFreeMap (schéma OpenMapTiles). Itinéraires OSRM, serveurs FOSSGIS. Recherche Photon par komoot. Limitations de vitesse via Overpass. Affichage MapLibre GL JS. Police Barlow.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Arrivée -->
+  <div id="arrive" class="screen" hidden>
+    <div class="arrive-inner panel">
+      <p class="eyebrow">Arrivée</p>
+      <h2 id="arriveName">Destination</h2>
+      <div class="arrive-stats">
+        <div><span class="label">Temps</span><span class="value" id="aTime">–</span></div>
+        <div><span class="label">Distance</span><span class="value" id="aDist">–</span></div>
+        <div><span class="label">Moyenne</span><span class="value" id="aAvg">–</span></div>
+        <div><span class="label">Vitesse max</span><span class="value" id="aMax">–</span></div>
+        <div><span class="label">G max</span><span class="value" id="aG">–</span></div>
+      </div>
+      <button id="arriveClose" class="btn btn-primary" type="button">Terminer</button>
+    </div>
+  </div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
